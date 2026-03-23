@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CapacityTaskManager</title>
+</head>
+<body>
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Capacity Task Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900 text-black dark:text-white transition">
+
+<div class="max-w-xl mx-auto mt-10 p-4">
+
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-4">
+    <h1 class="text-2xl font-bold">Capacity Task Manager</h1>
+    <button id="themeToggle" class="bg-gray-300 dark:bg-gray-700 px-3 py-1 rounded">
+      Toggle Mode
+    </button>
+  </div>
+
+  <!-- Quote -->
+  <div class="mb-4 p-3 bg-gray-200 dark:bg-gray-800 rounded">
+    <p id="quote">Loading quote...</p>
+    <button id="newQuote" class="mt-2 text-sm text-blue-500">New Quote</button>
+  </div>
+
+  <!-- Input -->
+  <div class="flex gap-2 mb-4">
+    <input id="taskInput" type="text" placeholder="Enter task..."
+      class="flex-1 p-2 rounded border dark:bg-gray-800">
+    <button id="addTask" class="bg-blue-500 text-white px-4 rounded">Add</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="flex gap-2 mb-4">
+    <button class="filterBtn bg-gray-300 px-2 rounded" data-filter="all">All</button>
+    <button class="filterBtn bg-gray-300 px-2 rounded" data-filter="completed">Completed</button>
+    <button class="filterBtn bg-gray-300 px-2 rounded" data-filter="pending">Pending</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="mb-2 text-sm">
+    Total: <span id="totalCount">0</span> |
+    Completed: <span id="completedCount">0</span>
+  </div>
+
+  <!-- Task List -->
+  <ul id="taskList" class="space-y-2"></ul>
+
+  <p id="emptyMessage" class="text-center mt-4 hidden">No tasks available</p>
+
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let filter = "all";
+
+// Elements
+const taskInput = document.getElementById("taskInput");
+const addTaskBtn = document.getElementById("addTask");
+const taskList = document.getElementById("taskList");
+const emptyMessage = document.getElementById("emptyMessage");
+const totalCount = document.getElementById("totalCount");
+const completedCount = document.getElementById("completedCount");
+
+// Add Task
+addTaskBtn.addEventListener("click", () => {
+  const text = taskInput.value.trim();
+  if (!text) return;
+
+  const task = {
+    id: Date.now(),
+    text,
+    completed: false,
+    time: new Date().toLocaleString()
+  };
+
+  tasks.push(task);
+  saveTasks();
+  renderTasks();
+  taskInput.value = "";
+});
+
+// Render Tasks
+function renderTasks() {
+  taskList.innerHTML = "";
+
+  let filteredTasks = tasks.filter(task => {
+    if (filter === "completed") return task.completed;
+    if (filter === "pending") return !task.completed;
+    return true;
+  });
+
+  if (filteredTasks.length === 0) {
+    emptyMessage.classList.remove("hidden");
+  } else {
+    emptyMessage.classList.add("hidden");
+  }
+
+  filteredTasks.forEach(task => {
+    const li = document.createElement("li");
+    li.className = "flex justify-between items-center p-2 bg-gray-200 dark:bg-gray-800 rounded";
+
+    li.innerHTML = `
+      <div>
+        <p class="${task.completed ? 'line-through text-gray-500' : ''}">
+          ${task.text}
+        </p>
+        <small class="text-xs">${task.time}</small>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="toggleTask(${task.id})">✔</button>
+        <button onclick="deleteTask(${task.id})">❌</button>
+      </div>
+    `;
+
+    taskList.appendChild(li);
+  });
+
+  updateStats();
+}
+
+// Toggle Complete
+function toggleTask(id) {
+  tasks = tasks.map(task =>
+    task.id === id ? {...task, completed: !task.completed} : task
+  );
+  saveTasks();
+  renderTasks();
+}
+
+// Delete Task
+function deleteTask(id) {
+  tasks = tasks.filter(task => task.id !== id);
+  saveTasks();
+  renderTasks();
+}
+
+// Save
+function saveTasks() {
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+// Stats
+function updateStats() {
+  totalCount.textContent = tasks.length;
+  completedCount.textContent = tasks.filter(t => t.completed).length;
+}
+
+// Filters
+document.querySelectorAll(".filterBtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    filter = btn.dataset.filter;
+    renderTasks();
+  });
+});
+
+// Quote API
+async function fetchQuote() {
+  try {
+    const res = await fetch("https://api.quotable.io/random");
+    const data = await res.json();
+    document.getElementById("quote").textContent = `"${data.content}" — ${data.author}`;
+  } catch {
+    document.getElementById("quote").textContent = "Failed to load quote.";
+  }
+}
+
+document.getElementById("newQuote").addEventListener("click", fetchQuote);
+
+// Theme Toggle
+const themeToggle = document.getElementById("themeToggle");
+
+themeToggle.addEventListener("click", () => {
+  document.body.classList.toggle("dark");
+  localStorage.setItem("theme", document.body.classList.contains("dark"));
+});
+
+// Load theme
+if (localStorage.getItem("theme") === "true") {
+  document.body.classList.add("dark");
+}
+
+// Init
+fetchQuote();
+renderTasks();
+</script>
+
+</body>
+</html>
+</body>
+</html>
